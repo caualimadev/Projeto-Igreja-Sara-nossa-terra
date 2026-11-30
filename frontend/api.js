@@ -17,7 +17,13 @@
   // Configuração
   // --------------------------------------------------------------------------
   // Se mudar a porta no application.properties (server.port), altere aqui.
-  var API_BASE = 'http://localhost:8080/api';
+  var aplicativoLocal = location.pathname.startsWith('/aplicativo/') && location.hostname === '127.0.0.1';
+  var API_BASE = aplicativoLocal ? '/aplicativo/api' : 'http://localhost:8080/api';
+  if (aplicativoLocal) {
+    document.title = 'Sistema Sara';
+    document.querySelector('.mockup-flag').textContent = 'Carregando cadastros…';
+    enterApp();
+  }
   var TIMEOUT_MS = 10000;
 
   // --------------------------------------------------------------------------
@@ -45,6 +51,7 @@
       if (erro.name === 'AbortError') {
         throw new Error('O servidor demorou demais para responder.');
       }
+      if (aplicativoLocal) throw new Error('Abra o Sistema Sara novamente para acessar os cadastros.');
       throw new Error(
         'Não foi possível conectar ao servidor. ' +
         'Verifique se o backend e o MySQL estão rodando.'
@@ -66,7 +73,8 @@
     if (status === 400) return 'Dados inválidos. Confira os campos (principalmente datas).';
     if (status === 409) return 'Não é possível excluir: este registro está em uso (ex.: membro que é líder, co-líder ou anfitrião de uma célula).';
     if (status === 404) return 'Recurso não encontrado.';
-    if (status >= 500) return 'Erro no servidor. Verifique o MySQL e o log do Spring.';
+    if (status >= 500) return aplicativoLocal ? 'Não foi possível acessar os cadastros.' :
+      'Erro no servidor. Verifique o MySQL e o log do Spring.';
     return 'Erro inesperado (' + status + ').';
   }
 
@@ -93,6 +101,7 @@
   var membros  = criarRecurso('/membros');
   var celulas  = criarRecurso('/celulas');
   var cultos   = criarRecurso('/cultos');
+  var encontros = criarRecurso('/encontros-celula12');
   var eventos  = criarRecurso('/eventos');
   var fichas   = criarRecurso('/novos-convertidos');
 
@@ -163,10 +172,12 @@
   // Exposição global
   // --------------------------------------------------------------------------
   global.SaraAPI = {
+    local: aplicativoLocal,
     base: API_BASE,
     membros: membros,
     celulas: celulas,
     cultos: cultos,
+    encontros: encontros,
     eventos: eventos,
     fichas: fichas
   };

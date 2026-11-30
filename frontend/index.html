@@ -106,11 +106,11 @@
     transition:transform .12s, box-shadow .12s;
   }
   .btn:active{transform:translateY(1px);}
+  .btn:disabled{opacity:.55; cursor:default; transform:none;}
   .btn-primary{background:var(--primary); color:#fff; width:100%;}
   .btn-primary:hover{background:var(--primary-dark);}
   .btn-ghost{background:transparent; color:var(--primary); border:1.5px solid var(--border);}
   .login-help{margin-top:16px; text-align:center; font-size:13px; color:var(--ink-soft);}
-  .login-help a{color:var(--primary); text-decoration:none; font-weight:600;}
 
   /* ---------- APP SHELL ---------- */
   #app{display:none; min-height:100vh; grid-template-columns:250px 1fr;}
@@ -255,6 +255,7 @@
   .chart-bars .bar-group{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; justify-content:flex-end;}
   .chart-bars .bar{width:100%; max-width:46px; border-radius:6px 6px 0 0;}
   .chart-bars .bar-label{font-size:11px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+  #painel-status:empty, #painel-cadastros-status:empty, #painel-eventos-status:empty{display:none;}
 
   .event-card{display:flex; gap:16px; padding:18px 20px;}
   .event-date{width:56px; text-align:center; flex-shrink:0;}
@@ -305,7 +306,7 @@
         <input type="password" placeholder="••••••••••">
       </div>
       <button class="btn btn-primary" onclick="enterApp()">Entrar</button>
-      <div class="login-help">Esqueceu a senha? <a href="#">Fale com o administrador</a></div>
+      <div class="login-help">Esqueceu a senha? Fale com o administrador</div>
     </div>
   </div>
 </div>
@@ -355,38 +356,39 @@
       <div class="topbar">
         <div>
           <h1>Painel geral</h1>
-          <div class="sub">Domingo, 30 de agosto de 2026 · Igreja Sara Encontro com Deus, Bairro Cuidos</div>
+          <div class="sub">Igreja Sara Encontro com Deus, Bairro Cuidos</div>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-ghost btn-sm">Exportar relatório</button>
-          <button class="btn btn-primary btn-sm">+ Novo lançamento</button>
+          <button type="button" id="exportar-painel" disabled class="btn btn-ghost btn-sm">Exportar relatório (CSV)</button>
+          <button type="button" id="novo-lancamento" class="btn btn-primary btn-sm">+ Novo lançamento</button>
         </div>
       </div>
       <div class="content">
+        <p id="painel-status" role="status">Carregando cadastros…</p>
         <div class="grid cols-4">
           <div class="card kpi">
             <div class="icon-bar" style="background:var(--primary-tint);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4B2E82" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
-            <div class="value">312</div>
+            <div class="value" id="painel-membros">—</div>
             <div class="label">Membros cadastrados</div>
-            <span class="delta up">↑ 8 este mês</span>
+            <span class="delta flat" id="painel-membros-detalhe"></span>
           </div>
           <div class="card kpi">
             <div class="icon-bar" style="background:var(--teal-tint);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2E8C79" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg></div>
-            <div class="value">18</div>
+            <div class="value" id="painel-celulas">—</div>
             <div class="label">Células ativas</div>
-            <span class="delta flat">2 em multiplicação</span>
+            <span class="delta flat" id="painel-celulas-detalhe"></span>
           </div>
           <div class="card kpi">
             <div class="icon-bar" style="background:var(--gold-tint);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A5A16" stroke-width="2"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="M3 12l9 5 9-5"/></svg></div>
-            <div class="value">246</div>
-            <div class="label">Presença · culto de domingo</div>
-            <span class="delta up">↑ 12% vs. semana anterior</span>
+            <div class="value" id="painel-domingo">—</div>
+            <div class="label">Presença · último culto de domingo</div>
+            <span class="delta flat" id="painel-domingo-detalhe"></span>
           </div>
           <div class="card kpi">
             <div class="icon-bar" style="background:var(--rose-tint);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#CF4677" stroke-width="2"><path d="M12 21s-7-4.35-9.5-8.5C.9 9.3 2.6 6 6 6c2 0 3.3 1 4 2.2C10.7 7 12 6 14 6c3.4 0 5.1 3.3 3.5 6.5C19.5 16.65 12 21 12 21Z"/></svg></div>
-            <div class="value">14</div>
-            <div class="label">Em consolidação</div>
-            <span class="delta flat">6 na 1ª semana</span>
+            <div class="value" id="painel-fichas">—</div>
+            <div class="label">Fichas cadastradas</div>
+            <span class="delta flat" id="painel-fichas-detalhe"></span>
           </div>
         </div>
 
@@ -396,47 +398,30 @@
             <h2>Frequência aos cultos oficiais</h2>
           </div>
         </div>
-        <div class="grid cols-3">
-          <div class="card" style="grid-column:span 2; padding:22px 26px;">
-            <div class="chart-bars">
-              <div class="bar-group"><div class="bar" style="height:62%; background:var(--primary-tint);"></div><div class="bar-label">Ter 04</div></div>
-              <div class="bar-group"><div class="bar" style="height:74%; background:var(--gold-tint);"></div><div class="bar-label">Sáb 08</div></div>
-              <div class="bar-group"><div class="bar" style="height:91%; background:var(--primary);"></div><div class="bar-label">Dom 09</div></div>
-              <div class="bar-group"><div class="bar" style="height:58%; background:var(--primary-tint);"></div><div class="bar-label">Ter 11</div></div>
-              <div class="bar-group"><div class="bar" style="height:80%; background:var(--gold-tint);"></div><div class="bar-label">Sáb 15</div></div>
-              <div class="bar-group"><div class="bar" style="height:97%; background:var(--primary);"></div><div class="bar-label">Dom 16</div></div>
-            </div>
-          </div>
-          <div class="card" style="padding:22px 26px;">
-            <div class="eyebrow" style="display:block; margin-bottom:14px;">Instituto de Vencedores</div>
-            <div style="display:flex; flex-direction:column; gap:14px;">
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;"><span>Módulo 1 — Fundamentos</span><span class="mono" style="font-size:12px; color:var(--ink-soft);">42/50</span></div>
-                <div class="bar-bg"><div class="bar-fill" style="width:84%; background:var(--primary);"></div></div>
-              </div>
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;"><span>Módulo 2 — Liderança</span><span class="mono" style="font-size:12px; color:var(--ink-soft);">27/50</span></div>
-                <div class="bar-bg"><div class="bar-fill" style="width:54%; background:var(--gold);"></div></div>
-              </div>
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;"><span>Módulo 3 — Envio</span><span class="mono" style="font-size:12px; color:var(--ink-soft);">11/50</span></div>
-                <div class="bar-bg"><div class="bar-fill" style="width:22%; background:var(--rose);"></div></div>
-              </div>
-            </div>
-          </div>
+        <div class="card" style="padding:22px 26px;">
+          <div id="painel-frequencia"></div>
         </div>
 
         <div class="section-title">
-          <div><span class="eyebrow">Atividade recente</span><h2>Últimos registros da secretaria</h2></div>
+          <h2>Cadastros recentes</h2>
         </div>
         <div class="table-wrap">
-          <table>
-            <tr><th>Evento</th><th>Célula / Origem</th><th>Responsável</th><th>Quando</th></tr>
-            <tr><td>Ficha de novo convertido cadastrada</td><td>Célula Videira — Bairro Cuidos</td><td>Marta Nunes</td><td class="mono">hoje, 09:40</td></tr>
-            <tr><td>Frequência de célula lançada</td><td>Célula Oliveiras</td><td>João Pedro</td><td class="mono">ontem, 20:15</td></tr>
-            <tr><td>Aprovação registrada — Instituto de Vencedores</td><td>Turma Módulo 1</td><td>Secretaria</td><td class="mono">ontem, 14:02</td></tr>
-            <tr><td>Novo evento institucional criado</td><td>Vigília de Setembro</td><td>Pr. Enoque</td><td class="mono">2 dias atrás</td></tr>
+          <table id="painel-cadastros">
+            <thead><tr><th>Tipo</th><th>Nome</th><th>Data de cadastro</th></tr></thead>
+            <tbody></tbody>
           </table>
+          <p id="painel-cadastros-status"></p>
+        </div>
+
+        <div class="section-title">
+          <h2>Próximos eventos</h2>
+        </div>
+        <div class="table-wrap">
+          <table id="painel-eventos">
+            <thead><tr><th>Evento</th><th>Local</th><th>Data de início</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p id="painel-eventos-status"></p>
         </div>
       </div>
     </div>
@@ -452,36 +437,12 @@
           <div class="table-toolbar">
             <div class="search">🔍 Buscar por nome, bairro ou célula</div>
             <div style="display:flex; gap:8px;">
-              <span class="badge grey">Todos · 312</span>
+              <span class="badge grey">Membros</span>
             </div>
           </div>
           <table id="tabela-membros" style="margin-top:10px;">
             <tr><th>Membro</th><th>Bairro</th><th>Célula</th><th>Status</th><th>Desde</th><th></th></tr>
-            <tr>
-              <td><div class="person"><div class="pic">RS</div><div><div class="name">Renata Sousa</div><div class="meta">(86) 99123-4455</div></div></div></td>
-              <td>Cuidos</td><td>Videira</td><td><span class="badge teal">Membro</span></td><td class="mono">mar/2023</td>
-              <td><span class="icon-link">✎</span></td>
-            </tr>
-            <tr>
-              <td><div class="person"><div class="pic">JP</div><div><div class="name">João Pedro Alves</div><div class="meta">(86) 99876-1122</div></div></div></td>
-              <td>Vermelha</td><td>Oliveiras</td><td><span class="badge gold">Novo convertido</span></td><td class="mono">jul/2026</td>
-              <td><span class="icon-link">✎</span></td>
-            </tr>
-            <tr>
-              <td><div class="person"><div class="pic">MF</div><div><div class="name">Maria de Fátima Lima</div><div class="meta">(86) 99345-7788</div></div></div></td>
-              <td>Cuidos</td><td>Videira</td><td><span class="badge violet">Parceiro de Deus</span></td><td class="mono">jan/2021</td>
-              <td><span class="icon-link">✎</span></td>
-            </tr>
-            <tr>
-              <td><div class="person"><div class="pic">EC</div><div><div class="name">Edvan Costa</div><div class="meta">(86) 99654-3321</div></div></div></td>
-              <td>Aeroporto</td><td>— sem célula —</td><td><span class="badge rose">Visitante</span></td><td class="mono">ago/2026</td>
-              <td><span class="icon-link">✎</span></td>
-            </tr>
-            <tr>
-              <td><div class="person"><div class="pic">LB</div><div><div class="name">Luana Borges</div><div class="meta">(86) 99222-9090</div></div></div></td>
-              <td>Cuidos</td><td>Videira</td><td><span class="badge teal">Membro</span></td><td class="mono">set/2019</td>
-              <td><span class="icon-link">✎</span></td>
-            </tr>
+            <tr><td colspan="6" id="estado-membros">Carregando membros…</td></tr>
           </table>
         </div>
       </div>
@@ -490,8 +451,8 @@
     <!-- ===== PARCEIROS ===== -->
     <div class="view" id="view-parceiros">
       <div class="topbar">
-        <div><h1>Parceiros de Deus</h1><div class="sub">Mapeamento qualitativo — RF08</div></div>
-        <div class="topbar-actions"><button class="btn btn-primary btn-sm">+ Classificar membro</button></div>
+        <div><h1>Parceiros de Deus</h1><div class="sub">Mapeamento qualitativo — RF08 · Cadastro indisponível no protótipo</div></div>
+        <div class="topbar-actions"><button type="button" class="btn btn-primary btn-sm" disabled>+ Classificar membro</button></div>
       </div>
       <div class="content">
         <div class="legal-note">
@@ -566,22 +527,30 @@
     <div class="view" id="view-celula12">
       <div class="topbar">
         <div><h1>Célula de 12</h1><div class="sub">Reuniões quinzenais da alta liderança — RF03</div></div>
-        <div class="topbar-actions"><button class="btn btn-primary btn-sm">+ Registrar encontro</button></div>
+        <div class="topbar-actions"><button type="button" id="novo-encontro" class="btn btn-primary btn-sm">+ Registrar encontro</button></div>
       </div>
       <div class="content">
-        <div class="grid cols-3">
-          <div class="card kpi"><div class="value">12</div><div class="label">Discípulos G-12 do pastor</div></div>
-          <div class="card kpi"><div class="value">9</div><div class="label">Presentes no último encontro</div></div>
-          <div class="card kpi"><div class="value">14 set</div><div class="label">Próximo encontro quinzenal</div></div>
-        </div>
-        <div class="section-title"><div><span class="eyebrow">Discipulado</span><h2>Discípulos G-12 · Pr. Enoque</h2></div></div>
+        <form id="form-encontro" class="form-card" hidden>
+          <div class="form-row">
+            <div class="field"><label for="encontro-data">Data</label><input type="date" id="encontro-data" required></div>
+            <div class="field"><label for="encontro-presentes">Total de presentes</label><input type="number" id="encontro-presentes" min="0" step="1" required></div>
+          </div>
+          <div class="form-row single">
+            <div class="field"><label for="encontro-obs">Observações</label><textarea id="encontro-obs" maxlength="1000"></textarea></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="cancelar-encontro" class="btn btn-ghost">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar encontro</button>
+          </div>
+        </form>
+        <p id="encontro-retorno" role="status" hidden></p>
+        <div class="section-title"><h2>Histórico de encontros</h2></div>
         <div class="table-wrap">
           <table>
-            <tr><th>Discípulo</th><th>G-144 de</th><th>Presença 14/08</th><th>Presença 28/08</th></tr>
-            <tr><td><div class="person"><div class="pic">JP</div><div class="name">João Pedro Alves</div></div></td><td>Renata Sousa</td><td><span class="badge teal">Presente</span></td><td><span class="badge teal">Presente</span></td></tr>
-            <tr><td><div class="person"><div class="pic">EC</div><div class="name">Edvan Costa</div></div></td><td>Luana Borges</td><td><span class="badge teal">Presente</span></td><td><span class="badge rose">Ausente</span></td></tr>
-            <tr><td><div class="person"><div class="pic">MN</div><div class="name">Marta Nunes</div></div></td><td>João Pedro Alves</td><td><span class="badge rose">Ausente</span></td><td><span class="badge teal">Presente</span></td></tr>
+            <thead><tr><th>Data</th><th>Presentes</th><th>Observações</th></tr></thead>
+            <tbody id="encontros-lista"></tbody>
           </table>
+          <p id="encontros-status" role="status"></p>
         </div>
       </div>
     </div>
@@ -589,8 +558,8 @@
     <!-- ===== RAIO X ===== -->
     <div class="view" id="view-raiox">
       <div class="topbar">
-        <div><h1>Raio X — Relatório mensal</h1><div class="sub">Consolidado por célula, mês de referência</div></div>
-        <div class="topbar-actions"><button class="btn btn-ghost btn-sm">Baixar PDF</button><button class="btn btn-primary btn-sm">Gerar relatório</button></div>
+        <div><h1>Raio X — Relatório mensal</h1><div class="sub">Consolidado por célula, mês de referência · Dados demonstrativos</div></div>
+        <div class="topbar-actions"><button type="button" id="exportar-raiox" class="btn btn-ghost btn-sm">Baixar planilha (CSV)</button><button type="button" id="baixar-raiox" class="btn btn-primary btn-sm">Baixar PDF</button></div>
       </div>
       <div class="content">
         <div class="card" style="padding:24px 26px;">
@@ -653,7 +622,6 @@
           </div>
           <div class="form-row single"><div class="field"><label>Observação</label><textarea id="f-obs" placeholder="Observações adicionais da secretaria ou do líder"></textarea></div></div>
           <div class="form-actions">
-            <button class="btn btn-ghost">Salvar rascunho</button>
             <button class="btn btn-primary" onclick="salvarFicha()">Concluir cadastro</button>
           </div>
         </div>
@@ -693,8 +661,8 @@
     <!-- ===== INSTITUTO DE VENCEDORES ===== -->
     <div class="view" id="view-instituto">
       <div class="topbar">
-        <div><h1>Instituto de Vencedores</h1><div class="sub">Turmas, frequência e aprovação — RF05</div></div>
-        <div class="topbar-actions"><button class="btn btn-primary btn-sm">+ Nova turma</button></div>
+        <div><h1>Instituto de Vencedores</h1><div class="sub">Turmas, frequência e aprovação — RF05 · Cadastro indisponível no protótipo</div></div>
+        <div class="topbar-actions"><button type="button" class="btn btn-primary btn-sm" disabled>+ Nova turma</button></div>
       </div>
       <div class="content">
         <div class="table-wrap">
@@ -717,17 +685,25 @@
     <!-- ===== FREQUÊNCIA DE CULTOS ===== -->
     <div class="view" id="view-cultos">
       <div class="topbar">
-        <div><h1>Frequência de cultos</h1><div class="sub">Lançamento quantitativo — terça, sábado e domingo — RF07</div></div>
+        <div><h1>Frequência de cultos</h1><div class="sub">Lançamento de presença nos cultos — RF07</div></div>
         <div class="topbar-actions"><button class="btn btn-primary btn-sm">+ Lançar frequência</button></div>
       </div>
       <div class="content">
         <div class="grid cols-2">
           <div class="form-card" style="max-width:none;">
             <div class="form-row">
-              <div class="field"><label>Culto</label>
-                <div class="pill-choice" id="c-tipo"><div class="pill">Terça</div><div class="pill">Sábado</div><div class="pill selected">Domingo</div></div>
+              <div class="field"><label>Dia da semana</label>
+                <div class="pill-choice" id="c-tipo">
+                  <div class="pill">Segunda</div>
+                  <div class="pill">Terça</div>
+                  <div class="pill">Quarta</div>
+                  <div class="pill">Quinta</div>
+                  <div class="pill">Sexta</div>
+                  <div class="pill">Sábado</div>
+                  <div class="pill selected">Domingo</div>
+                </div>
               </div>
-              <div class="field"><label>Data</label><input id="c-data" placeholder="dd/mm/aaaa"></div>
+              <div class="field"><label for="c-data">Data</label><input type="date" id="c-data" required></div>
             </div>
             <div class="form-row single"><div class="field"><label>Quantitativo de presentes</label><input id="c-presentes" type="number" placeholder="Ex: 246"></div></div>
             <div class="form-actions"><button class="btn btn-primary" onclick="salvarCulto()">Registrar</button></div>
@@ -807,5 +783,9 @@
 </script>
 <script src="api.js"></script>
 <script src="app.js"></script>
+<script src="celula12.js"></script>
+<script src="vendor/jspdf-4.2.1.umd.min.js"></script>
+<script src="raiox.js"></script>
+<script src="exportacoes.js"></script>
 </body>
 </html>

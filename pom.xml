@@ -71,6 +71,22 @@
         </dependency>
 	</dependencies>
 
+	<profiles>
+		<profile>
+			<id>desktop</id>
+			<build>
+				<directory>target/desktop-maven</directory>
+				<resources>
+					<resource>
+						<directory>src/main/resources</directory>
+						<excludes><exclude>application.properties</exclude></excludes>
+					</resource>
+					<resource><directory>frontend</directory><targetPath>desktop-ui</targetPath></resource>
+				</resources>
+			</build>
+		</profile>
+	</profiles>
+
 	<build>
 		<plugins>
 			<plugin>
